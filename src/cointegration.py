@@ -1,4 +1,6 @@
 import numpy as np
+import pandas as pd
+from itertools import combinations
 from statsmodels.tsa.stattools import adfuller
 from statsmodels.tsa.adfvalues import mackinnonp, mackinnoncrit
 
@@ -21,7 +23,7 @@ def engle_granger_residual_test(residuals):
         raise ValueError("Insufficient observations for the test.")
 
     #ADF regression without a constant or trend - should be centered around 0.
-    adf_result = adfuller(residuals, maxlag=None, regression="n", autolag="AIC")
+    adf_result = adfuller(residuals, maxlag=None, regression="n", autolag="AIC", result_object=False)
 
     test_statistic = adf_result[0]
     selected_lags = adf_result[2]
@@ -42,7 +44,7 @@ def engle_granger_residual_test(residuals):
 
     return output
 
-def test_cointegration(y, x):
+def cointegration_res(y, x):
     alpha, beta, residuals = estimate_cointegrating_relationship(y, x)
 
     test_result = engle_granger_residual_test(residuals)
@@ -52,3 +54,25 @@ def test_cointegration(y, x):
               "selected_lags": test_result["selected_lags"], "nobs": test_result["nobs"]}
 
     return output
+
+def test_all_pairs(log_prices, tickers=None):
+    if tickers is None:
+        tickers = log_prices.columns
+    pairs = combinations(tickers, 2)
+
+    index = pd.MultiIndex.from_tuples(pairs, names=["ticker1", "ticker2"])
+    columns = ["alpha", "beta", "test_statistic", "p_value"]
+    results = pd.DataFrame(index=index, columns=columns, dtype=float)
+
+    for ticker_y, ticker_x in results.index:
+
+        y = log_prices[ticker_y]
+        x = log_prices[ticker_x]
+
+        result = cointegration_res(y, x)
+        results.loc[(ticker_y, ticker_x), "p_value"] = result["p_value"]
+        results.loc[(ticker_y, ticker_x), "alpha"] = result["alpha"]
+        results.loc[(ticker_y, ticker_x), "beta"] = result["beta"]
+        results.loc[(ticker_y, ticker_x), "test_statistic"] = result["test_statistic"]
+
+    return results.sort_values(by="p_value")
