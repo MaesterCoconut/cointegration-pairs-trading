@@ -30,15 +30,15 @@ def AAPL_MSFT_test(log_returns):
     print("P-value:", p_value)
     print("Critical values:", critical_values)
 
-def test_all_pairs_on_real_data():
+def all_pairs_on_real_data():
     prices = download_prices()
     log_prices = np.log(prices)
-    log_returns = log_prices.diff().dropna()
 
     # Use formation period only
-    log_returns = log_returns.loc["2016-01-01":"2021-12-31"]
+    log_prices = log_prices.loc["2016-01-01":"2021-12-31"]
 
-    results = test_all_pairs(log_prices)
+    results = all_pairs(log_prices)
+    results = add_bh_adjustment(results)
 
     # Check number of unique pairs
     assert len(results) == 780
@@ -72,4 +72,4 @@ def test_all_pairs_on_real_data():
     pd.set_option("display.max_rows", None)
     print(results)
 
-test_all_pairs_on_real_data()
+all_pairs_on_real_data()
