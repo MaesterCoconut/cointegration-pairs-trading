@@ -1,6 +1,7 @@
 from statsmodels.tsa.stattools import coint
 from cointegration import *
-from data import *
+from pair_selection import *
+from data import download_prices
 
 prices = download_prices()
 
@@ -8,13 +9,11 @@ log_prices = np.log(prices)
 
 log_returns = log_prices.diff().dropna()
 
-def AAPL_MSFT_test(log_returns):
+def AAPL_MSFT_test(log_prices):
     pair_data = log_prices.loc["2016-01-01":"2021-12-31", ["AAPL", "MSFT"]].dropna()
 
     y = pair_data["AAPL"].to_numpy()
     x = pair_data["MSFT"].to_numpy()
-
-    alpha, beta, residuals = estimate_cointegrating_relationship(y, x)
 
     custom_result = cointegration_res(y, x)
 
@@ -30,10 +29,7 @@ def AAPL_MSFT_test(log_returns):
     print("P-value:", p_value)
     print("Critical values:", critical_values)
 
-def all_pairs_on_real_data():
-    prices = download_prices()
-    log_prices = np.log(prices)
-
+def all_pairs_on_real_data(log_prices):
     # Use formation period only
     log_prices = log_prices.loc["2016-01-01":"2021-12-31"]
 
@@ -72,4 +68,5 @@ def all_pairs_on_real_data():
     pd.set_option("display.max_rows", None)
     print(results)
 
-all_pairs_on_real_data()
+AAPL_MSFT_test(log_prices)
+all_pairs_on_real_data(log_prices)
